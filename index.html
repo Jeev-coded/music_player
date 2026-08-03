@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Windows Media Player - Tactile Touch Edition</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #090d16;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: background 0.4s ease;
+      overflow: hidden;
+      perspective: 1000px;
+    }
+
+    /* --- THEMES / SKINS --- */
+    body.skin-rose {
+      background: linear-gradient(135deg, #180b13 0%, #381223 100%);
+    }
+    body.skin-rose .wmp-container {
+      background: rgba(255, 241, 242, 0.95);
+      border: 1px solid rgba(244, 114, 182, 0.3);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(244, 114, 182, 0.15);
+    }
+    body.skin-rose .wmp-header, body.skin-rose .wmp-footer {
+      background: linear-gradient(180deg, #fce7f3 0%, #fbcfe8 100%);
+      color: #9d174d;
+    }
+    body.skin-rose .wmp-sidebar {
+      background: linear-gradient(180deg, #f472b6 0%, #db2777 100%);
+    }
+
+    body.skin-wmp {
+      background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 100%);
+    }
+    body.skin-wmp .wmp-container {
+      background: #cdd8e6;
+      border: 1px solid #8ca3c3;
+    }
+    body.skin-wmp .wmp-header, body.skin-wmp .wmp-footer {
+      background: linear-gradient(180deg, #dfe7f2 0%, #b8cbe0 100%);
+      color: #1e395b;
+    }
+    body.skin-wmp .wmp-sidebar {
+      background: linear-gradient(180deg, #3d5875 0%, #21354b 100%);
+    }
+
+    body.skin-cyberpunk {
+      background: #050014;
+    }
+    body.skin-cyberpunk .wmp-container {
+      background: #190933;
+      border: 2px solid #ff007f;
+      box-shadow: 0 0 35px rgba(255, 0, 127, 0.3);
+    }
+    body.skin-cyberpunk .wmp-header, body.skin-cyberpunk .wmp-footer {
+      background: #240046;
+      color: #00f5d4;
+    }
+    body.skin-cyberpunk .wmp-sidebar {
+      background: #10002b;
+    }
+
+    body.skin-modern {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+    }
+    body.skin-modern .wmp-container {
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    body.skin-modern .wmp-header, body.skin-modern .wmp-footer {
+      background: rgba(15, 23, 42, 0.9);
+      color: #e2e8f0;
+    }
+    body.skin-modern .wmp-sidebar {
+      background: rgba(15, 23, 42, 0.6);
+    }
+
+    /* --- MAIN CONTAINER & 3D TOUCH RESPONSE --- */
+    .wmp-container {
+      width: 880px;
+      height: 560px;
+      border-radius: 14px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+      padding-left: 14px;
+      transform-style: preserve-3d;
+      touch-action: none;
+    }
+
+    /* --- TACTILE SCULPTED TOUCH SIDE PANEL --- */
+    .side-frame-housing {
+      position: absolute;
+      left: -20px;
+      top: -10px;
+      bottom: -10px;
+      width: 44px;
+      border-radius: 14px 0 0 14px;
+      background: linear-gradient(135deg, #9d174d 0%, #be185d 50%, #500724 100%);
+      box-shadow: -8px 0 22px rgba(0, 0, 0, 0.7), inset 2px 2px 6px rgba(255, 255, 255, 0.4), inset -2px -2px 6px rgba(0, 0, 0, 0.6);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 0;
+      border-left: 2px solid rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    /* Touch pressure canvas overlay for ripple light effects */
+    #touchCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Tactile 3D Embossed Elements */
+    .frame-emboss {
+      width: 16px;
+      height: 65%;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.25) 0%, rgba(0,0,0,0.4) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: inset 2px 2px 4px rgba(0,0,0,0.6), 1px 1px 2px rgba(255,255,255,0.2);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .side-frame-housing:active .frame-emboss {
+      transform: scale(0.95);
+      box-shadow: inset 3px 3px 6px rgba(0,0,0,0.8);
+    }
+
+    .frame-corner-gem {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #fbcfe8 40%, #be185d 80%, #831843 100%);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.6), inset -2px -2px 3px rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.5);
+      transition: transform 0.1s ease;
+    }
+
+    .side-frame-housing:active .frame-corner-gem {
+      transform: scale(0.9);
+    }
+
+    .wmp-header {
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: bold;
+      border-bottom: 1px solid rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+      z-index: 2;
+    }
+
+    .wmp-body {
+      flex: 1;
+      display: flex;
+      background: #000;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .wmp-sidebar {
+      width: 150px;
+      padding: 8px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-right: 1px solid rgba(255,255,255,0.05);
+      z-index: 2;
+    }
+
+    .sidebar-btn {
+      color: #fff;
+      font-size: 11px;
+      padding: 8px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sidebar-btn:hover, .sidebar-btn:active {
+      background: rgba(255,255,255,0.15);
+    }
+
+    .wmp-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #020617;
+      position: relative;
+    }
+
+    .track-title-bar {
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      padding: 8px 15px;
+      font-size: 13px;
+      font-weight: 500;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 2;
+    }
+
+    .visualizer-container {
+      flex: 1;
+      position: relative;
+      background: #020617;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .wmp-playlist {
+      width: 240px;
+      background: #0b0f19;
+      border-left: 1px solid #1e293b;
+      color: #94a3b8;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      z-index: 2;
+    }
+
+    .playlist-header {
+      background: #121826;
+      padding: 8px 10px;
+      color: #e2e8f0;
+      font-weight: bold;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .playlist-items {
+      list-style: none;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .playlist-item {
+      padding: 8px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #121826;
+      display: flex;
+      justify-content: space-between;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .playlist-item:hover, .playlist-item:active {
+      background: #1e293b;
+      color: #fff;
+    }
+
+    .playlist-item.active {
+      background: #831843;
+      color: #fbcfe8;
+      font-weight: bold;
+    }
+
+    /* Controls Panel */
+    .wmp-footer {
+      height: 80px;
+      border-top: 1px solid rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      padding: 6px 15px;
+      gap: 6px;
+      z-index: 2;
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
+    }
+
+    .footer-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .controls-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid #db2777;
+      background: linear-gradient(180deg, #ffffff 0%, #fbcfe8 100%);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #831843;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .controls-btn:active {
+      transform: scale(0.92);
+    }
+
+    .controls-btn.active-mode {
+      background: #db2777;
+      color: #fff;
+    }
+
+    .progress-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 10px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 5px;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: #f472b6;
+    }
+
+    .time-display {
+      font-size: 10px;
+      font-family: monospace;
+    }
+
+    .select-dropdown {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      font-size: 11px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .eq-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: bold;
+    }
+
+    .eq-group input {
+      width: 45px;
+      accent-color: #f472b6;
+    }
+  </style>
+</head>
+<body class="skin-rose">
+
+<div class="wmp-container" id="wmpContainer">
+  
+  <!-- Outer Side Panel Physical Frame Housing with Touch Ripple Canvas -->
+  <div class="side-frame-housing" id="sideHousing">
+    <canvas id="touchCanvas"></canvas>
+    <div class="frame-corner-gem"></div>
+    <div class="frame-emboss"></div>
+    <div class="frame-corner-gem"></div>
+  </div>
+
+  <div class="wmp-header">
+    <span>Windows Media Player</span>
+    <div>
+      <select id="skinSelect" class="select-dropdown">
+        <option value="skin-rose">Skin: Soft Pink Frame 🌸</option>
+        <option value="skin-wmp">Skin: WMP Classic</option>
+        <option value="skin-cyberpunk">Skin: Cyberpunk Glow</option>
+        <option value="skin-modern">Skin: Modern Dark</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="wmp-body">
+    <div class="wmp-sidebar">
+      <div class="sidebar-btn active">Now Playing</div>
+      <label class="sidebar-btn" style="cursor: pointer; background: rgba(255,255,255,0.1);">
+        📂 Open MP3s
+        <input type="file" id="fileInput" accept="audio/*" multiple style="display: none;">
+      </label>
+      <div class="sidebar-btn" id="newPlaylistBtn">➕ New Playlist</div>
+    </div>
+
+    <div class="wmp-main">
+      <div class="track-title-bar">
+        <span id="trackTitle">Open MP3 files or drop them here</span>
+        <div>
+          <select id="visSelect" class="select-dropdown">
+            <option value="0">1. Oscilloscope Wave</option>
+            <option value="1">2. Multi-Wave Layered</option>
+            <option value="2">3. Neon Pulsing Ring</option>
+            <option value="3">4. Frequency Bars</option>
+            <option value="4">5. Mirror Equalizer</option>
+            <option value="5">6. Matrix Digital Rain</option>
+            <option value="6">7. Particle Starfield</option>
+            <option value="7">8. 3D Audio Tunnel</option>
+            <option value="8">9. Lissajous X-Y Loop</option>
+          </select>
+        </div>
+      </div>
+      <div class="visualizer-container">
+        <canvas id="visualizer"></canvas>
+      </div>
+    </div>
+
+    <div class="wmp-playlist">
+      <div class="playlist-header">
+        <select id="playlistSelect" class="select-dropdown" style="width: 100%;">
+          <option value="default">Default Playlist</option>
+        </select>
+      </div>
+      <ul class="playlist-items" id="playlist"></ul>
+    </div>
+  </div>
+
+  <div class="wmp-footer">
+    <div class="footer-top">
+      <div class="progress-container">
+        <span class="time-display" id="timeCurrent">00:00</span>
+        <div class="progress-bar" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="time-display" id="timeTotal">00:00</span>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="controls-group">
+        <button class="controls-btn" id="prevBtn" title="Previous">⏮</button>
+        <button class="controls-btn" id="playBtn" title="Play/Pause">▶</button>
+        <button class="controls-btn" id="nextBtn" title="Next">⏭</button>
+        <button class="controls-btn" id="shuffleBtn" title="Shuffle">🔀</button>
+        <button class="controls-btn" id="repeatBtn" title="Repeat Mode">🔁</button>
+      </div>
+
+      <div class="eq-group">
+        <span>BASS</span>
+        <input type="range" id="bassSlider" min="-10" max="10" value="0">
+        <span>TREBLE</span>
+        <input type="range" id="trebleSlider" min="-10" max="10" value="0">
+      </div>
+
+      <div class="controls-group">
+        <span style="font-size: 10px; font-weight: bold;">SPEED</span>
+        <select id="speedSelect" class="select-dropdown">
+          <option value="0.5">0.5x</option>
+          <option value="1.0" selected>1.0x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2.0">2.0x</option>
+        </select>
+      </div>
+
+      <div class="controls-group">
+        <span style="font-size: 11px;">🔊</span>
+        <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.8" style="width: 50px; accent-color: #f472b6;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" crossorigin="anonymous"></audio>
+
+<script>
+  let playlists = { 'default': [] };
+  let currentPlaylistKey = 'default';
+  let currentTrackIndex = 0;
+  let isShuffle = false;
+  let repeatMode = 0;
+  let visMode = 0;
+
+  const audio = document.getElementById('audio');
+  const playBtn = document.getElementById('playBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const repeatBtn = document.getElementById('repeatBtn');
+  const volumeSlider = document.getElementById('volumeSlider');
+  const speedSelect = document.getElementById('speedSelect');
+  const playlistEl = document.getElementById('playlist');
+  const playlistSelect = document.getElementById('playlistSelect');
+  const newPlaylistBtn = document.getElementById('newPlaylistBtn');
+  const trackTitle = document.getElementById('trackTitle');
+  const progressBar = document.getElementById('progressBar');
+  const progressFill = document.getElementById('progressFill');
+  const timeCurrent = document.getElementById('timeCurrent');
+  const timeTotal = document.getElementById('timeTotal');
+  const canvas = document.getElementById('visualizer');
+  const skinSelect = document.getElementById('skinSelect');
+  const visSelect = document.getElementById('visSelect');
+  const fileInput = document.getElementById('fileInput');
+  const wmpContainer = document.getElementById('wmpContainer');
+  const sideHousing = document.getElementById('sideHousing');
+  const touchCanvas = document.getElementById('touchCanvas');
+  const bassSlider = document.getElementById('bassSlider');
+  const trebleSlider = document.getElementById('trebleSlider');
+  const ctx = canvas.getContext('2d');
+  const tCtx = touchCanvas.getContext('2d');
+
+  let audioCtx, analyser, source, bassFilter, trebleFilter;
+  let timeData, freqData;
+  let isInitialized = false;
+
+  /* --- INTERACTIVE 3D TOUCH & PARALLAX TILT TACTILE EFFECTS --- */
+  let ripples = [];
+
+  function resizeTouchCanvas() {
+    touchCanvas.width = sideHousing.clientWidth;
+    touchCanvas.height = sideHousing.clientHeight;
+  }
+  resizeTouchCanvas();
+  window.addEventListener('resize', resizeTouchCanvas);
+
+  function createRipple(x, y) {
+    ripples.push({ x, y, radius: 2, alpha: 0.9 });
+  }
+
+  function drawRipples() {
+    tCtx.clearRect(0, 0, touchCanvas.width, touchCanvas.height);
+    ripples.forEach((r, idx) => {
+      r.radius += 1.8;
+      r.alpha -= 0.03;
+      if (r.alpha <= 0) {
+        ripples.splice(idx, 1);
+      } else {
+        tCtx.beginPath();
+        tCtx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+        tCtx.fillStyle = `rgba(255, 255, 255, ${r.alpha})`;
+        tCtx.fill();
+      }
+    });
+    requestAnimationFrame(drawRipples);
+  }
+  drawRipples();
+
+  function handleTouch(e) {
+    const rect = sideHousing.getBoundingClientRect();
+    const touch = e.touches ? e.touches[0] : e;
+    const x = touch.clientX - rect.left;
+    const y = touch.clientY - rect.top;
+    createRipple(x, y);
+  }
+
+  sideHousing.addEventListener('touchstart', (e) => { handleTouch(e); }, { passive: true });
+  sideHousing.addEventListener('touchmove', (e) => { handleTouch(e); }, { passive: true });
+  sideHousing.addEventListener('mousedown', (e) => { handleTouch(e); });
+
+  /* Dynamic 3D Perspective Tilt on Mouse/Touch Drag */
+  function apply3DTilt(x, y) {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    const tiltX = (y - cy) / 45;
+    const tiltY = -(x - cx) / 45;
+    wmpContainer.style.transform = `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`;
+  }
+
+  window.addEventListener('mousemove', (e) => apply3DTilt(e.clientX, e.clientY));
+  window.addEventListener('touchmove', (e) => {
+    if (e.touches[0]) apply3DTilt(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+
+  window.addEventListener('mouseleave', () => {
+    wmpContainer.style.transform = `rotateX(0deg) rotateY(0deg)`;
+  });
+
+  /* --- AUDIO ENGINE & PLAYLIST LOGIC --- */
+  function renderPlaylist() {
+    playlistEl.innerHTML = '';
+    const currentList = playlists[currentPlaylistKey] || [];
+    if (currentList.length === 0) {
+      playlistEl.innerHTML = '<li class="playlist-item" style="opacity:0.5;">No songs in list</li>';
+      return;
+    }
+    currentList.forEach((song, idx) => {
+      const li = document.createElement('li');
+      li.className = `playlist-item ${idx === currentTrackIndex ? 'active' : ''}`;
+      li.innerHTML = `<span>${idx + 1}. ${song.title}</span>`;
+      li.onclick = () => selectSong(idx);
+      playlistEl.appendChild(li);
+    });
+  }
+
+  function loadTrack(idx) {
+    const list = playlists[currentPlaylistKey];
+    if (!list || list.length === 0) return;
+    currentTrackIndex = idx;
+    audio.src = list[currentTrackIndex].src;
+    trackTitle.textContent = list[currentTrackIndex].title;
+    renderPlaylist();
+  }
+
+  function initAudioContext() {
+    if (isInitialized) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+
+    source = audioCtx.createMediaElementSource(audio);
+
+    bassFilter = audioCtx.createBiquadFilter();
+    bassFilter.type = 'lowshelf';
+    bassFilter.frequency.value = 200;
+
+    trebleFilter = audioCtx.createBiquadFilter();
+    trebleFilter.type = 'highshelf';
+    trebleFilter.frequency.value = 3000;
+
+    source.connect(bassFilter);
+    bassFilter.connect(trebleFilter);
+    trebleFilter.connect(analyser);
+    analyser.connect(audioCtx.destination);
+
+    timeData = new Uint8Array(analyser.fftSize);
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+    isInitialized = true;
+    requestAnimationFrame(renderVisualizer);
+  }
+
+  function playAudio() {
+    const list = playlists[currentPlaylistKey];
+    if (!list || list.length === 0) return;
+    initAudioContext();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audio.play();
+    playBtn.textContent = '⏸';
+  }
+
+  function pauseAudio() {
+    audio.pause();
+    playBtn.textContent = '▶';
+  }
+
+  function selectSong(idx) {
+    loadTrack(idx);
+    playAudio();
+  }
+
+  function addFiles(files) {
+    const list = playlists[currentPlaylistKey];
+    const startIdx = list.length;
+    Array.from(files).forEach(file => {
+      if (file.type.startsWith('audio/')) {
+        list.push({
+          title: file.name.replace(/\.[^/.]+$/, ""),
+          src: URL.createObjectURL(file)
+        });
+      }
+    });
+
+    renderPlaylist();
+    if (startIdx === 0 && list.length > 0) {
+      loadTrack(0);
+      playAudio();
+    }
+  }
+
+  fileInput.addEventListener('change', (e) => addFiles(e.target.files));
+  wmpContainer.addEventListener('dragover', (e) => e.preventDefault());
+  wmpContainer.addEventListener('drop', (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files) addFiles(e.dataTransfer.files);
+  });
+
+  playBtn.onclick = () => audio.paused ? playAudio() : pauseAudio();
+  nextBtn.onclick = () => nextTrack();
+  prevBtn.onclick = () => prevTrack();
+  audio.onended = () => nextTrack();
+
+  function nextTrack() {
+    const list = playlists[currentPlaylistKey];
+    if (!list || list.length === 0) return;
+    if (repeatMode === 2) { playAudio(); return; }
+
+    if (isShuffle) {
+      currentTrackIndex = Math.floor(Math.random() * list.length);
+    } else {
+      currentTrackIndex++;
+      if (currentTrackIndex >= list.length) {
+        if (repeatMode === 1) currentTrackIndex = 0;
+        else { currentTrackIndex = list.length - 1; loadTrack(currentTrackIndex); pauseAudio(); return; }
+      }
+    }
+    loadTrack(currentTrackIndex);
+    playAudio();
+  }
+
+  function prevTrack() {
+    const list = playlists[currentPlaylistKey];
+    if (!list || list.length === 0) return;
+    if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+    currentTrackIndex = (currentTrackIndex - 1 + list.length) % list.length;
+    loadTrack(currentTrackIndex);
+    playAudio();
+  }
+
+  shuffleBtn.onclick = () => {
+    isShuffle = !isShuffle;
+    shuffleBtn.classList.toggle('active-mode', isShuffle);
+  };
+
+  repeatBtn.onclick = () => {
+    repeatMode = (repeatMode + 1) % 3;
+    repeatBtn.classList.toggle('active-mode', repeatMode > 0);
+    repeatBtn.textContent = repeatMode === 2 ? '🔂' : '🔁';
+  };
+
+  skinSelect.onchange = (e) => document.body.className = e.target.value;
+  visSelect.onchange = (e) => visMode = parseInt(e.target.value);
+  speedSelect.onchange = (e) => audio.playbackRate = parseFloat(e.target.value);
+  volumeSlider.oninput = (e) => audio.volume = e.target.value;
+
+  bassSlider.oninput = (e) => { if (bassFilter) bassFilter.gain.value = e.target.value; };
+  trebleSlider.oninput = (e) => { if (trebleFilter) trebleFilter.gain.value = e.target.value; };
+
+  audio.ontimeupdate = () => {
+    if (!audio.duration) return;
+    const pct = (audio.currentTime / audio.duration) * 100;
+    progressFill.style.width = `${pct}%`;
+    timeCurrent.textContent = formatTime(audio.currentTime);
+    timeTotal.textContent = formatTime(audio.duration);
+  };
+
+  function seekTrack(e) {
+    if (!audio.duration) return;
+    const rect = progressBar.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const pos = (clientX - rect.left) / rect.width;
+    audio.currentTime = Math.max(0, Math.min(1, pos)) * audio.duration;
+  }
+
+  progressBar.onclick = seekTrack;
+  progressBar.addEventListener('touchmove', seekTrack, { passive: true });
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+  }
+
+  newPlaylistBtn.onclick = () => {
+    const name = prompt("Enter Playlist Name:");
+    if (name && !playlists[name]) {
+      playlists[name] = [];
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      playlistSelect.appendChild(opt);
+      playlistSelect.value = name;
+      currentPlaylistKey = name;
+      renderPlaylist();
+    }
+  };
+
+  playlistSelect.onchange = (e) => {
+    currentPlaylistKey = e.target.value;
+    currentTrackIndex = 0;
+    renderPlaylist();
+    if (playlists[currentPlaylistKey].length > 0) loadTrack(0);
+  };
+
+  function renderVisualizer() {
+    requestAnimationFrame(renderVisualizer);
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0, 0, w, h);
+
+    if (!analyser) return;
+
+    analyser.getByteTimeDomainData(timeData);
+    analyser.getByteFrequencyData(freqData);
+
+    if (visMode === 0) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#f472b6';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#f472b6';
+      ctx.beginPath();
+      let slice = w / timeData.length;
+      let x = 0;
+      for (let i = 0; i < timeData.length; i++) {
+        let v = timeData[i] / 128.0;
+        let y = (v * h) / 2;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        x += slice;
+      }
+      ctx.stroke();
+
+    } else if (visMode === 1) {
+      const colors = ['#f472b6', '#ffffff', '#db2777'];
+      for (let j = 0; j < 3; j++) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = colors[j];
+        ctx.beginPath();
+        let slice = w / timeData.length;
+        let x = 0;
+        for (let i = 0; i < timeData.length; i++) {
+          let v = timeData[i] / 128.0;
+          let y = (v * h) / 2 + (j - 1) * 20;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          x += slice;
+        }
+        ctx.stroke();
+      }
+
+    } else if (visMode === 2) {
+      let cx = w / 2, cy = h / 2;
+      let radius = 60 + (freqData[10] / 255) * 40;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < freqData.length; i += 8) {
+        let angle = (i / freqData.length) * Math.PI * 2;
+        let r = radius + (freqData[i] / 255) * 50;
+        let x = cx + Math.cos(angle) * r;
+        let y = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+    } else if (visMode === 3) {
+      let barWidth = (w / freqData.length) * 2.5;
+      let x = 0;
+      for (let i = 0; i < freqData.length; i++) {
+        let barHeight = (freqData[i] / 255) * h;
+        ctx.fillStyle = i % 2 === 0 ? '#f472b6' : '#ffffff';
+        ctx.fillRect(x, h - barHeight, barWidth - 1, barHeight);
+        x += barWidth;
+      }
+
+    } else if (visMode === 4) {
+      let barWidth = (w / freqData.length) * 2.5;
+      let x = 0;
+      for (let i = 0; i < freqData.length; i++) {
+        let barHeight = (freqData[i] / 255) * (h / 2);
+        ctx.fillStyle = '#fbcfe8';
+        ctx.fillRect(x, h / 2 - barHeight, barWidth - 1, barHeight);
+        ctx.fillRect(x, h / 2, barWidth - 1, barHeight);
+        x += barWidth;
+      }
+
+    } else if (visMode === 5) {
+      ctx.fillStyle = '#f472b6';
+      ctx.font = '12px monospace';
+      for (let i = 0; i < w; i += 20) {
+        let val = freqData[i % freqData.length];
+        let char = String.fromCharCode(33 + (val % 90));
+        ctx.fillText(char, i, (val / 255) * h);
+      }
+
+    } else if (visMode === 6) {
+      let bass = freqData[5] / 255;
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, 40 + bass * 50, 0, Math.PI * 2);
+      ctx.fill();
+
+    } else if (visMode === 7) {
+      let cx = w / 2, cy = h / 2;
+      for (let i = 0; i < 10; i++) {
+        let r = (i * 20 + (freqData[i * 5] / 2)) % (w / 2);
+        ctx.strokeStyle = i % 2 === 0 ? '#f472b6' : '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+    } else if (visMode === 8) {
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < timeData.length; i++) {
+        let x = (timeData[i] / 255) * w;
+        let y = (freqData[i % freqData.length] / 255) * h;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  renderPlaylist();
+</script>
+</body>
+</html>
